@@ -1,0 +1,307 @@
+{
+  "info": {
+    "name": "Assignment 1 - Tasks API",
+    "description": "Start the server with npm start, then run the collection in order. Create task saves the ID used by the following requests. Delete task removes the test record and clears the saved ID.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "taskId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "API information",
+      "request": { "method": "GET", "url": "{{baseUrl}}/" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 and identifies variant 0', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const info = pm.response.json();",
+              "    pm.expect(info.variant).to.equal(0);",
+              "    pm.expect(info.resource).to.equal('tasks');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get all tasks",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 and a task list with a count', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const result = pm.response.json();",
+              "    pm.expect(Array.isArray(result.data)).to.equal(true);",
+              "    pm.expect(result.count).to.equal(result.data.length);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create task",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tasks",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman smoke test\",\n  \"status\": \"todo\",\n  \"description\": \"Temporary task for the collection run\",\n  \"dueDate\": \"2027-01-25\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('taskId', '');"]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 201 and the new task location', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const task = pm.response.json().data;",
+              "    pm.expect(typeof task.id).to.equal('string');",
+              "    pm.expect(task.id.length > 0).to.equal(true);",
+              "    pm.collectionVariables.set('taskId', task.id);",
+              "    pm.expect(pm.response.headers.get('Location')).to.equal('/api/tasks/' + task.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get task by ID",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks/{{taskId}}" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 and the created task', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data.id).to.equal(pm.collectionVariables.get('taskId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter tasks by status",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks?status=TODO" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 and matches status case-insensitively', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const result = pm.response.json();",
+              "    pm.expect(result.count).to.equal(result.data.length);",
+              "    pm.expect(result.data.every(task => task.status === 'todo')).to.equal(true);",
+              "    pm.expect(result.data.some(task => task.id === pm.collectionVariables.get('taskId'))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replace task",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman replacement\",\n  \"status\": \"in-progress\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 and replaces the task fields', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const task = pm.response.json().data;",
+              "    pm.expect(task.id).to.equal(pm.collectionVariables.get('taskId'));",
+              "    pm.expect(task.title).to.equal('Postman replacement');",
+              "    pm.expect(task.status).to.equal('in-progress');",
+              "    pm.expect(task.description).to.equal(undefined);",
+              "    pm.expect(task.dueDate).to.equal(undefined);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update task",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"done\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 and updates only the supplied field', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const task = pm.response.json().data;",
+              "    pm.expect(task.id).to.equal(pm.collectionVariables.get('taskId'));",
+              "    pm.expect(task.status).to.equal('done');",
+              "    pm.expect(task.title).to.equal('Postman replacement');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete task",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tasks/{{taskId}}" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 204 with an empty body', function () {",
+              "    pm.response.to.have.status(204);",
+              "    pm.expect(pm.response.text()).to.equal('');",
+              "    pm.collectionVariables.set('taskId', '');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tasks",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": ",
+          "options": { "raw": { "language": "text" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 400 for malformed JSON', function () {",
+              "    pm.response.to.have.status(400);",
+              "    const error = pm.response.json().error;",
+              "    pm.expect(error.status).to.equal(400);",
+              "    pm.expect(error.details).to.equal(undefined);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validation error",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tasks",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"later\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 400 with both validation errors', function () {",
+              "    pm.response.to.have.status(400);",
+              "    const error = pm.response.json().error;",
+              "    pm.expect(error.status).to.equal(400);",
+              "    pm.expect(error.details.includes('title is required')).to.equal(true);",
+              "    pm.expect(error.details.some(message => message.startsWith('status must be one of'))).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Record not found",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/tasks/nonexistent" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 for a missing task', function () {",
+              "    pm.response.to.have.status(404);",
+              "    pm.expect(pm.response.json().error.status).to.equal(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unsupported method",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tasks" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 405 and lists the allowed methods', function () {",
+              "    pm.response.to.have.status(405);",
+              "    pm.expect(pm.response.json().error.status).to.equal(405);",
+              "    pm.expect(pm.response.headers.get('Allow')).to.equal('GET, POST');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
