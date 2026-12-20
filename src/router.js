@@ -3,6 +3,7 @@ const handlers = require("./handlers");
 const { sendJson, sendError } = require("./utils");
 
 const RESOURCE_PATH = "/api/tasks";
+const BASE_URL = "http://localhost";
 const infoRoutes = new Map([["GET", handlers.getInfo]]);
 const collectionRoutes = new Map([
     ["GET", handlers.getAll],
@@ -24,7 +25,9 @@ function extractId(pathname) {
 }
 
 function route(req, res) {
-    const { pathname, searchParams } = new URL(req.url, "http://localhost");
+    // Keep leading slashes in the path so //example cannot be parsed as a host.
+    const target = req.url.startsWith("/") ? `${BASE_URL}${req.url}` : req.url;
+    const { pathname, searchParams } = new URL(target, BASE_URL);
     const id = extractId(pathname);
 
     let routes;
